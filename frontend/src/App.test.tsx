@@ -57,3 +57,13 @@ it('offers PRO instead of opening an empty chat for a FREE user',async()=>{
   await actor.click(await screen.findByRole('button',{name:/Расставить приоритеты/}))
   expect(await screen.findByRole('heading',{name:'Нужен тариф PRO'})).toBeInTheDocument()
 })
+
+it('opens a password reset link when there is already an authenticated session',async()=>{
+  sessionStorage.setItem('axel_access','existing')
+  window.history.replaceState({},'','/reset-password?token=fixture')
+  render(<App/>)
+  expect(await screen.findByRole('heading',{name:'Новый пароль'})).toBeInTheDocument()
+  await userEvent.type(screen.getByLabelText('Новый пароль'),'fixture-password-2026')
+  await userEvent.click(screen.getByRole('button',{name:/Сохранить пароль/}))
+  await waitFor(()=>expect(vi.mocked(fetch).mock.calls.some(([url,init])=>String(url).endsWith('/auth/reset-password')&&JSON.parse(String(init?.body)).token==='fixture')).toBe(true))
+})

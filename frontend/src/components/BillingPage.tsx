@@ -73,7 +73,7 @@ export function BillingReturnPage({onSubscription,onOpenBilling}:{onSubscription
     let stopped=false;let timer:number|undefined;let attempts=0
     const poll=async()=>{try{const payment=await api<BillingPayment>(`/billing/payments/${paymentId}`);if(stopped)return
       if(payment.status==='succeeded'){const sub=await api<Subscription>('/billing/subscription');if(stopped)return;onSubscription(sub);sessionStorage.removeItem('axel_billing_payment_id');setState('succeeded');setMessage('Оплата подтверждена. Возможности тарифа уже доступны.');return}
-      if(payment.status==='refunded'){setState('error');setMessage('Платёж возвращён. Актуальный доступ доступен в разделе подписки.');return}
+      if(payment.status==='refunded'){setState('error');setMessage('Платёж возвращён. Текущий тариф указан в разделе подписки.');return}
       if(payment.status==='canceled'){setState('canceled');setMessage('Платёж отменён. Деньги не списаны.');return}
       attempts+=1;setState('pending');setMessage('ЮKassa ещё обрабатывает платёж. Сервер повторно проверит статус и включит доступ после подтверждения оплаты.');if(attempts<20)timer=window.setTimeout(()=>void poll(),2000)
     }catch(err){if(!stopped){setState('error');setMessage(err instanceof Error?err.message:'Не удалось проверить платёж')}}}

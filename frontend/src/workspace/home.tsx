@@ -13,7 +13,6 @@ export function HomeView({ model }: { model: ViewModel }) {
     goalProgress,
     insight,
     timer,
-    selectedDate,
     hour,
   } = model
   const t = today(),
