@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
+from backend.api.goals import owned_goal
 from backend.api.deps import CurrentUser, DbSession
 from backend.models import Habit, HabitCheckin
 from backend.schemas.habits import HabitCheckinCreate, HabitCheckinResponse, HabitCreate, HabitResponse, HabitUpdate
@@ -23,7 +24,7 @@ def owned_habit(db: DbSession, user_id: int, habit_id: int) -> Habit:
 
 def serialize_habit(habit: Habit, today: date) -> dict:
     return {
-        "id": habit.id, "user_id": habit.user_id, "title": habit.title, "emoji": habit.emoji,
+        "goal_id": habit.goal_id, "id": habit.id, "user_id": habit.user_id, "title": habit.title, "emoji": habit.emoji,
         "cadence": habit.cadence, "target_per_week": habit.target_per_week, "color": habit.color,
         "archived": habit.archived, "created_at": habit.created_at, "checkins": habit.checkins,
         **streak_stats(habit, today),
@@ -41,6 +42,8 @@ def list_habits(user: CurrentUser, db: DbSession, include_archived: bool = False
 
 @router.post("", response_model=HabitResponse, status_code=status.HTTP_201_CREATED)
 def create_habit(payload: HabitCreate, user: CurrentUser, db: DbSession):
+    if payload.goal_id is not None:
+        owned_goal(db, user.id, payload.goal_id)
     habit = Habit(user_id=user.id, **payload.model_dump())
     db.add(habit)
     db.commit()
@@ -50,6 +53,8 @@ def create_habit(payload: HabitCreate, user: CurrentUser, db: DbSession):
 @router.patch("/{habit_id}", response_model=HabitResponse)
 def update_habit(habit_id: int, payload: HabitUpdate, user: CurrentUser, db: DbSession):
     habit = owned_habit(db, user.id, habit_id)
+    if payload.goal_id is not None:
+        owned_goal(db, user.id, payload.goal_id)
     for key, value in payload.model_dump(exclude_unset=True).items():
         setattr(habit, key, value)
     db.commit()

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8')
-const shell = await readFile(new URL('../src/components/PremiumShell.tsx', import.meta.url), 'utf8')
+const shell = await readFile(new URL('../src/workspace/Workspace.tsx', import.meta.url), 'utf8')
 const requisites = await readFile(new URL('../src/components/RequisitesPage.tsx', import.meta.url), 'utf8')
 
 test('requisites route stays inside the current application shell', () => {
@@ -16,5 +16,5 @@ test('requisites route stays inside the current application shell', () => {
 
 test('both visible requisites links use the in-app route', () => {
   assert.match(app, /href="\/requisites" onClick=\{event=>\{event\.preventDefault\(\);onRequisites\(\)\}\}>Контакты и реквизиты/)
-  assert.match(shell, /href="\/requisites" onClick=\{event=>\{event\.preventDefault\(\);onRequisites\(\)\}\}/)
+  assert.match(shell, /onClick=\{onRequisites\}>\s*Контакты и реквизиты/)
 })

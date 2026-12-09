@@ -21,7 +21,7 @@ from backend.ai.schemas import (
 from backend.api.deps import CurrentUser, DbSession
 from backend.database import SessionLocal
 from backend.models import Goal, GoalStep, User
-from backend.schemas.goals import DecomposeRequest, GoalCreate, GoalResponse, GoalStepResponse, GoalStepUpdate, GoalUpdate
+from backend.schemas.goals import ManualStep, DecomposeRequest, GoalCreate, GoalResponse, GoalStepResponse, GoalStepUpdate, GoalUpdate
 from backend.services.time import today_for
 from backend.services.privacy import has_current_ai_consent, require_ai_context_consent
 from backend.config import settings
@@ -74,7 +74,8 @@ async def _generate_plan_in_background(goal_id: int, user_id: int) -> None:
 
 @router.post("", response_model=GoalResponse, status_code=status.HTTP_201_CREATED)
 def create_goal(payload: GoalCreate, background_tasks: BackgroundTasks, user: CurrentUser, db: DbSession):
-    goal = Goal(user_id=user.id, **payload.model_dump())
+    goal = Goal(user_id=user.id, **payload.model_dump(exclude={"manual_steps"}))
+    goal.steps = [GoalStep(title=step.title, order_index=i) for i, step in enumerate(payload.manual_steps)]
     db.add(goal)
     db.commit()
     if has_entitlement(user, "smart_goal_planning", db) and (
@@ -203,6 +204,19 @@ def cancel_plan(goal_id: int, user: CurrentUser, db: DbSession):
         raise HTTPException(status_code=404, detail="План цели ещё не составлен")
     planner.cancel(db, plan)
     return Response(status_code=204)
+
+
+@router.post("/{goal_id}/steps", response_model=GoalStepResponse, status_code=201)
+def add_manual_step(goal_id: int, payload: ManualStep, user: CurrentUser, db: DbSession):
+    goal = owned_goal(db, user.id, goal_id)
+    step = GoalStep(title=payload.title, order_index=max((s.order_index for s in goal.steps), default=-1) + 1)
+    goal.steps.append(step)
+    goal.progress = round(100 * sum(s.is_completed is True for s in goal.steps) / len(goal.steps))
+    if goal.status == "completed":
+        goal.status = "active"
+    db.commit()
+    db.refresh(step)
+    return step
 
 
 @router.patch("/{goal_id}/steps/{step_id}", response_model=GoalStepResponse)

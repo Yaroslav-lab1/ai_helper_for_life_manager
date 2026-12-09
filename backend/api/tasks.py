@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import select
 
+from backend.api.goals import owned_goal
 from backend.api.deps import CurrentUser, DbSession
 from backend.models import Task
 from backend.schemas.tasks import TaskCreate, TaskResponse, TaskUpdate
@@ -26,6 +27,8 @@ def list_tasks(user: CurrentUser, db: DbSession, task_status: str | None = None)
 
 @router.post("", response_model=TaskResponse, status_code=status.HTTP_201_CREATED)
 def create_task(payload: TaskCreate, user: CurrentUser, db: DbSession):
+    if payload.goal_id is not None:
+        owned_goal(db, user.id, payload.goal_id)
     values = payload.model_dump()
     for key in ("due_at", "reminder_at"):
         if values.get(key) is not None:
@@ -42,6 +45,8 @@ def create_task(payload: TaskCreate, user: CurrentUser, db: DbSession):
 @router.patch("/{task_id}", response_model=TaskResponse)
 def update_task(task_id: int, payload: TaskUpdate, user: CurrentUser, db: DbSession):
     task = owned_task(db, user.id, task_id)
+    if payload.goal_id is not None:
+        owned_goal(db, user.id, payload.goal_id)
     values = payload.model_dump(exclude_unset=True)
     for key in ("due_at", "reminder_at"):
         if key in values and values[key] is not None:

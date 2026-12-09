@@ -1,0 +1,340 @@
+:root[data-theme='light'] {
+  --bg: var(--palette-bg, #f1f1f1);
+}
+.stack {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.workspace-dialog {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 0;
+  width: min(500px, calc(100% - 32px));
+  max-width: none;
+  overflow: visible;
+}
+.workspace-dialog::backdrop,
+.modal-backdrop {
+  background: #0008;
+  backdrop-filter: blur(8px);
+}
+.workspace-dialog .md {
+  width: 100%;
+  max-height: 85dvh;
+}
+.billing-mode {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 22px;
+  margin-bottom: 26px;
+}
+.billing-mode .ic {
+  background: var(--lime);
+  color: #1e1e1e;
+}
+.payment-note {
+  margin-top: 22px;
+  padding: 14px 22px;
+  font-weight: 600;
+}
+.payment-note svg {
+  vertical-align: middle;
+}
+.billing-summary,
+.billing-renew,
+.account-row,
+.settings-title,
+.billing-warning,
+.settings-actions {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.billing-summary,
+.billing-renew {
+  padding: 16px 22px;
+  background: var(--card);
+  border-radius: 26px;
+  margin: 16px 0;
+}
+.billing-summary b,
+.billing-summary small,
+.billing-renew small {
+  display: block;
+}
+.msg {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+button:disabled {
+  cursor: default;
+}
+.primary,
+.secondary,
+.demo-button,
+.privacy-link,
+.danger-button,
+.billing-cancel,
+.icon-btn,
+.theme-options button,
+.auth-tabs button,
+.requisites-back,
+.action-proposal button {
+  border: 1px solid var(--ln);
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--ink);
+  padding: 10px 17px;
+  font:
+    700 13px Manrope,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.primary,
+.theme-options button.active,
+.auth-tabs button.active {
+  background: var(--btn);
+  border-color: var(--btn);
+  color: #1e1e1e;
+}
+.primary svg,
+.secondary svg,
+.privacy-link svg,
+.icon-btn svg,
+.requisites-back svg,
+.demo-button svg,
+.theme-options svg {
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+}
+.primary:disabled,
+.secondary:disabled,
+.danger-button:disabled {
+  opacity: 0.55;
+}
+.auth-layout,
+.billing-return,
+.app-loader {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  margin: 0;
+  max-width: none;
+}
+.auth-form-wrap,
+.return-card {
+  width: min(450px, 100%);
+  background: var(--card);
+  border-radius: 26px;
+  padding: clamp(22px, 4vw, 36px);
+  box-shadow: var(--sh);
+}
+.auth-form {
+  display: grid;
+  gap: 16px;
+}
+.auth-form label,
+.settings-fields label {
+  display: grid;
+  gap: 5px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.auth-form .primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.axel-logo {
+  font:
+    800 16px Manrope,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.06em;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 0;
+  text-align: left;
+}
+.axel-logo i::after {
+  content: ' ';
+}
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--mut);
+}
+.auth-tabs,
+.theme-options,
+.auth-legal > div,
+.settings-actions,
+.account-tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.auth-legal {
+  border-top: 1px solid var(--ln);
+  padding-top: 12px;
+}
+.privacy-link {
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  text-decoration: underline;
+  border: none;
+  background: transparent;
+  padding: 4px;
+}
+.form-error,
+.chat-inline-error {
+  color: #ca482f;
+}
+.form-success,
+.account-message {
+  font-weight: 700;
+}
+.settings-layout,
+.settings-fields,
+.requisites-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.card,
+.settings-section,
+.requisites-card,
+.requisites-contact-card,
+.modal,
+.return-card {
+  background: var(--card);
+  padding: 22px;
+  border-radius: 26px;
+  box-shadow: var(--sh);
+}
+.settings-section,
+.consent-copy,
+.delete-account,
+.account-tools {
+  display: grid;
+  gap: 12px;
+}
+.settings-fields .full,
+.settings-actions {
+  grid-column: 1/-1;
+}
+input[type='checkbox'] {
+  width: auto;
+}
+.consent-check,
+.chat-consent-gate label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 65;
+  padding: 16px;
+}
+.modal {
+  width: min(720px, 100%);
+  max-height: 85dvh;
+  overflow: auto;
+}
+.modal header {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+.privacy-copy {
+  overflow-wrap: anywhere;
+}
+.privacy-copy p,
+.privacy-copy li {
+  line-height: 1.55;
+}
+.privacy-copy h3 {
+  margin: 18px 0 6px;
+}
+.requisites-page,
+.requisites-public {
+  max-width: 980px;
+  margin: auto;
+  padding: 24px;
+}
+.requisites-page h1 {
+  overflow-wrap: anywhere;
+}
+.requisites-page dl > div {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--ln);
+}
+.requisites-page dd {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.chat-consent-gate,
+.action-proposal {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #ffffff14;
+}
+.chat-consent-gate .privacy-link {
+  color: inherit;
+}
+@media (max-width: 760px) {
+  .sb:focus-within {
+    width: auto;
+  }
+  .settings-layout,
+  .settings-fields,
+  .requisites-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.requisites-main {
+  margin: 0;
+  padding: 16px 0;
+}
+.requisites-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.requisites-contact {
+  padding: 22px;
+  border-radius: 26px;
+  background: var(--card);
+  margin-top: 16px;
+}
+.requisites-header svg,
+.requisites-eyebrow svg,
+.requisites-card-heading svg {
+  width: 20px;
+  vertical-align: middle;
+}
+.ap .inp input {
+  flex: 1;
+  min-width: 0;
+}
+.ap button:disabled {
+  opacity: 0.68;
+}

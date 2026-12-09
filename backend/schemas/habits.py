@@ -7,6 +7,7 @@ from backend.schemas.common import ORMModel
 
 
 class HabitCreate(BaseModel):
+    goal_id: int | None = None
     title: str = Field(min_length=1, max_length=160)
     emoji: str = Field(default="✓", max_length=12)
     cadence: Literal["daily", "weekdays", "weekly"] = "daily"
@@ -15,6 +16,7 @@ class HabitCreate(BaseModel):
 
 
 class HabitUpdate(BaseModel):
+    goal_id: int | None = None
     title: str | None = Field(default=None, min_length=1, max_length=160)
     emoji: str | None = Field(default=None, max_length=12)
     cadence: Literal["daily", "weekdays", "weekly"] | None = None

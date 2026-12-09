@@ -14,11 +14,19 @@ class GoalStepResponse(ORMModel):
     is_completed: bool
 
 
-class GoalCreate(BaseModel):
+class ManualStep(BaseModel):
+    title: str = Field(min_length=1, max_length=240)
+
+
+class GoalBase(BaseModel):
     title: str = Field(min_length=2, max_length=240)
     description: str | None = None
     horizon: Literal["month", "quarter", "year", "long_term"] = "quarter"
     target_date: date | None = None
+
+
+class GoalCreate(GoalBase):
+    manual_steps: list[ManualStep] = Field(default_factory=list, max_length=100)
 
 
 class GoalUpdate(BaseModel):
@@ -30,7 +38,7 @@ class GoalUpdate(BaseModel):
     status: Literal["active", "paused", "completed", "cancelled"] | None = None
 
 
-class GoalResponse(GoalCreate, ORMModel):
+class GoalResponse(GoalBase, ORMModel):
     id: int
     user_id: int
     progress: int

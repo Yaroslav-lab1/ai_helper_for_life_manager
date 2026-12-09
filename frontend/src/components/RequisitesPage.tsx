@@ -1,7 +1,7 @@
 import { ArrowLeft, BadgeCheck, Mail, ReceiptText } from 'lucide-react'
 import { useEffect } from 'react'
 import { LEGAL_DETAILS } from '../legal'
-import { Logo } from './PremiumShell'
+import { Logo } from './Logo'
 
 export function RequisitesPage({onBack}:{onBack:()=>void}) {
   useEffect(()=>{

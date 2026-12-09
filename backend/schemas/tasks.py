@@ -11,6 +11,7 @@ TaskStatus = Literal["todo", "in_progress", "done", "cancelled"]
 
 
 class TaskCreate(BaseModel):
+    goal_id: int | None = None
     title: str = Field(min_length=1, max_length=240)
     notes: str | None = None
     due_at: datetime | None = None
@@ -23,6 +24,7 @@ class TaskCreate(BaseModel):
 
 
 class TaskUpdate(BaseModel):
+    goal_id: int | None = None
     title: str | None = Field(default=None, min_length=1, max_length=240)
     notes: str | None = None
     due_at: datetime | None = None

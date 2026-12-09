@@ -31,7 +31,7 @@ it('blocks chat behind explicit AI consent when the provider requires it', async
   render(<ChatPanel onClose={()=>undefined}/>)
 
   expect(await screen.findByRole('heading', {name:'Нужно ваше согласие'})).toBeInTheDocument()
-  expect(screen.queryByPlaceholderText(/Спросите о планах/)).not.toBeInTheDocument()
+  expect(screen.queryByPlaceholderText(/Что нужно спланировать/)).not.toBeInTheDocument()
   expect(screen.getByRole('button', {name:'Согласиться и продолжить'})).toBeDisabled()
 })
 
@@ -43,9 +43,9 @@ it('renders streamed chunks and replaces them with the final done payload', asyn
   })
   const actor = userEvent.setup()
   render(<ChatPanel onClose={()=>undefined}/>)
-  const input = await screen.findByPlaceholderText(/Спросите о планах/)
+  const input = await screen.findByPlaceholderText(/Что нужно спланировать/)
   await actor.type(input, 'Мой вопрос')
-  fireEvent.keyDown(input, {key:'Enter'})
+  await actor.keyboard('{Enter}')
 
   expect(await screen.findByText('Готовый ответ')).toBeInTheDocument()
   expect(screen.queryByText('Привет, мир')).not.toBeInTheDocument()
@@ -57,9 +57,9 @@ it('shows an SSE error and retries the last user message without duplicating it'
     .mockImplementationOnce(async (_payload, onEvent) => onEvent({event:'done',text:'Ответ после повтора'}))
   const actor = userEvent.setup()
   render(<ChatPanel onClose={()=>undefined}/>)
-  const input = await screen.findByPlaceholderText(/Спросите о планах/)
+  const input = await screen.findByPlaceholderText(/Что нужно спланировать/)
   await actor.type(input, 'Повтори')
-  fireEvent.keyDown(input, {key:'Enter'})
+  await actor.keyboard('{Enter}')
   await actor.click(await screen.findByRole('button', {name:/Повторить/}))
 
   expect(await screen.findByText('Ответ после повтора')).toBeInTheDocument()
