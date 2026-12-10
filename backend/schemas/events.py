@@ -55,5 +55,6 @@ class EventResponse(EventBase, ORMModel):
     user_id: int
     created_at: datetime
     series_id: int | None = None
+    original_start: datetime | None = None
     occurrence_id: str | None = None
     is_occurrence: bool = False

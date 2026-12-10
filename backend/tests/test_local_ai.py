@@ -568,8 +568,7 @@ def test_action_proposal_json_is_hidden_and_invalid_confirmation_is_rejected(aut
         db.close()
 
 
-def test_structured_llm_action_proposal_is_saved_separately_from_visible_text(auth: dict[str, str]):
-    del auth
+def test_structured_calendar_action_waits_for_confirmation(client, auth):
 
     class StructuredProposalLLMClient(LLMClient):
         def __init__(self):
@@ -620,7 +619,6 @@ def test_structured_llm_action_proposal_is_saved_separately_from_visible_text(au
                     user,
                     "Давай запланируем плавание с 14 до 17",
                     selected_date=date(2031, 5, 17),
-                    auto_execute_actions=True,
                 )
             ]
 
@@ -630,7 +628,7 @@ def test_structured_llm_action_proposal_is_saved_separately_from_visible_text(au
         assert len(done["proposals"]) == 1
         assert done["proposals"][0]["type"] == "calendar_action_proposal"
         assert done["proposals"][0]["requires_confirmation"] is True
-        assert done["proposals"][0]["status"] == "confirmed"
+        assert done["proposals"][0]["status"] == "pending"
         assert done["action_error"] is None
         assert llm.calls[0][1]["stream"] is True
         assert llm.calls[1][1]["stream"] is False
@@ -638,7 +636,10 @@ def test_structured_llm_action_proposal_is_saved_separately_from_visible_text(au
         proposal = db.scalar(select(AIActionProposal).where(AIActionProposal.id == done["proposals"][0]["id"]))
         assert json.loads(proposal.payload)["start_at"] == "2031-05-17T14:00:00"
         event = db.scalar(select(Event).where(Event.user_id == user.id, Event.title == "Плавание"))
-        assert event is not None
+        assert event is None
+        confirmed = client.post(f"/api/v1/ai/action-proposals/{proposal.id}/confirm", headers=auth)
+        assert confirmed.status_code == 200
+        assert [row["title"] for row in client.get("/api/v1/events", headers=auth).json()] == ["Плавание"]
     finally:
         db.close()
 

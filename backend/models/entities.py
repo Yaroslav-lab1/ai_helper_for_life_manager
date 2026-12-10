@@ -204,16 +204,52 @@ class BalanceAssessment(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     assessment_date: Mapped[date] = mapped_column(Date)
-    health: Mapped[int] = mapped_column(Integer)
-    career: Mapped[int] = mapped_column(Integer)
-    finance: Mapped[int] = mapped_column(Integer)
-    relationships: Mapped[int] = mapped_column(Integer)
-    growth: Mapped[int] = mapped_column(Integer)
-    recreation: Mapped[int] = mapped_column(Integer)
-    environment: Mapped[int] = mapped_column(Integer)
-    contribution: Mapped[int] = mapped_column(Integer)
+    health: Mapped[int | None] = mapped_column(Integer)
+    career: Mapped[int | None] = mapped_column(Integer)
+    finance: Mapped[int | None] = mapped_column(Integer)
+    relationships: Mapped[int | None] = mapped_column(Integer)
+    growth: Mapped[int | None] = mapped_column(Integer)
+    recreation: Mapped[int | None] = mapped_column(Integer)
+    environment: Mapped[int | None] = mapped_column(Integer)
+    contribution: Mapped[int | None] = mapped_column(Integer)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     demo_seed_key: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
+
+    @property
+    def scores(self) -> dict[str, int]:
+        axes = ("health", "career", "finance", "relationships", "growth", "recreation", "environment", "contribution")
+        return {key: value for key in axes if (value := getattr(self, key)) is not None}
+
+    @property
+    def average(self) -> float:
+        scores = self.scores.values()
+        return round(sum(scores) / len(scores), 1)
+
+
+class ManualHealth(Base):
+    __tablename__ = "manual_health"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    axis: Mapped[str] = mapped_column(String(32), primary_key=True)
+    score: Mapped[int]
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
+
+
+class TaskReschedule(Base):
+    __tablename__ = "task_reschedules"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id", ondelete="SET NULL"))
+    old_due_at: Mapped[datetime] = mapped_column(UTCDateTime())
+    new_due_at: Mapped[datetime] = mapped_column(UTCDateTime())
+    changed_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+
+
+class EventTimeOverride(Base):
+    __tablename__ = "event_time_overrides"
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), primary_key=True)
+    original_start: Mapped[datetime] = mapped_column(UTCDateTime(), primary_key=True)
+    start_at: Mapped[datetime] = mapped_column(UTCDateTime())
+    end_at: Mapped[datetime] = mapped_column(UTCDateTime())
 
 
 class Recommendation(Base):

@@ -3,7 +3,8 @@ from __future__ import annotations
 from collections import Counter
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
+from backend.models.entities import FocusSession
 from sqlalchemy.orm import Session, selectinload
 
 from backend.models import BalanceAssessment, Goal, Habit, Task, User
@@ -144,7 +145,9 @@ def analytics_for_user(
     since, _ = day_bounds(since_date, timezone_name)
     tasks = db.scalars(select(Task).where(Task.user_id == user_id, Task.created_at >= since)).all()
     completed = [task for task in tasks if task.status == "done"]
-    focus_minutes = sum(task.estimate_minutes for task in completed)
+    focus_minutes = db.scalar(select(func.sum(FocusSession.minutes)).where(
+        FocusSession.user_id == user_id, FocusSession.session_date.between(since_date, today)
+    )) or 0
 
     habits = db.scalars(
         select(Habit).options(selectinload(Habit.checkins)).where(Habit.user_id == user_id, Habit.archived.is_(False))
@@ -154,13 +157,11 @@ def analytics_for_user(
 
     goals = db.scalars(select(Goal).where(Goal.user_id == user_id, Goal.status == "active")).all()
     latest_balance = db.scalar(
-        select(BalanceAssessment).where(BalanceAssessment.user_id == user_id).order_by(BalanceAssessment.assessment_date.desc())
+        select(BalanceAssessment).where(BalanceAssessment.user_id == user_id).order_by(BalanceAssessment.assessment_date.desc(), BalanceAssessment.id.desc())
     )
     balance_score = None
     if latest_balance:
-        values = [latest_balance.health, latest_balance.career, latest_balance.finance, latest_balance.relationships,
-                  latest_balance.growth, latest_balance.recreation, latest_balance.environment, latest_balance.contribution]
-        balance_score = round(sum(values) / len(values), 1)
+        balance_score = latest_balance.average
 
     by_day = Counter(
         in_timezone(task.completed_at, timezone_name).date().isoformat()

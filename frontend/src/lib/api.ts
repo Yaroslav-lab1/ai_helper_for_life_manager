@@ -82,7 +82,7 @@ export type AIStreamEvent = {
 }
 
 export async function streamAIChat(
-  payload: {message:string;conversation_id?:number;selected_date?:string;auto_execute_actions?:boolean},
+  payload: {message:string;conversation_id?:number;selected_date?:string},
   onEvent: (event:AIStreamEvent)=>void,
   signal?: AbortSignal,
   retry = true,

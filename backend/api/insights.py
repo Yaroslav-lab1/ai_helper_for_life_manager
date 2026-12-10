@@ -33,11 +33,6 @@ BALANCE_LABELS = {
 }
 
 
-def balance_dict(item: BalanceAssessment) -> dict:
-    values = [item.health, item.career, item.finance, item.relationships, item.growth, item.recreation, item.environment, item.contribution]
-    return {column.name: getattr(item, column.name) for column in item.__table__.columns} | {"average": round(sum(values) / len(values), 1)}
-
-
 @router.get("/dashboard", response_model=DashboardResponse)
 def dashboard(user: CurrentUser, db: DbSession):
     result = dashboard_for_user(db, user)
@@ -70,23 +65,23 @@ def create_balance(payload: BalanceCreate, user: CurrentUser, db: DbSession):
     db.add(item)
     db.commit()
     db.refresh(item)
-    return balance_dict(item)
+    return item
 
 
 @router.get("/balance", response_model=list[BalanceResponse])
 def list_balance(user: CurrentUser, db: DbSession):
-    items = db.scalars(select(BalanceAssessment).where(BalanceAssessment.user_id == user.id).order_by(BalanceAssessment.assessment_date.desc())).all()
-    return [balance_dict(item) for item in items]
+    items = db.scalars(select(BalanceAssessment).where(BalanceAssessment.user_id == user.id).order_by(BalanceAssessment.assessment_date.desc(), BalanceAssessment.id.desc())).all()
+    return items
 
 
 @router.post("/recommendations/generate", response_model=list[RecommendationResponse])
 def generate(user: RecommendationUser, db: DbSession):
     analytics = analytics_for_user(db, user.id, 30, user.timezone)
     overload = overload_for_user(db, user.id, timezone_name=user.timezone)
-    latest = db.scalar(select(BalanceAssessment).where(BalanceAssessment.user_id == user.id).order_by(BalanceAssessment.assessment_date.desc()))
+    latest = db.scalar(select(BalanceAssessment).where(BalanceAssessment.user_id == user.id).order_by(BalanceAssessment.assessment_date.desc(), BalanceAssessment.id.desc()))
     weakest = None
     if latest:
-        scores = {key: getattr(latest, key) for key in BALANCE_LABELS}
+        scores = latest.scores
         weakest = BALANCE_LABELS[min(scores, key=scores.get)]
     items = [Recommendation(user_id=user.id, **data) for data in generate_recommendations(overload, weakest, analytics["habit_completion_rate"])]
     db.add_all(items)

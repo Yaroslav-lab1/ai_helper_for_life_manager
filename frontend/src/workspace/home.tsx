@@ -178,7 +178,7 @@ export function HomeView({ model }: { model: ViewModel }) {
           <div className="rw">
             <div>
               <h3>Фокус и энергия</h3>
-              <small>Время глубокой работы · текущая неделя</small>
+              <small>Время глубокой работы · текущая неделя · {fw.reduce((sum, minutes) => sum + minutes, 0)} мин</small>
             </div>
             <small>
               ● фокус-время  <span style={{ color: 'var(--lime)' }}>●</span> динамика недели (закрытые задачи)

@@ -86,7 +86,6 @@ async def chat(payload: ChatRequest, request: Request, user: AIAssistantUser, db
                 payload.message,
                 conversation_id=payload.conversation_id,
                 selected_date=payload.selected_date,
-                auto_execute_actions=payload.auto_execute_actions,
             )
             async for event in stream:
                 if await request.is_disconnected():

@@ -42,6 +42,8 @@ beforeEach(() => {
   window.history.replaceState({}, '', '/')
   settings = { ...initial }
   tasks = []
+  const history: object[] = []
+  let health: { ts: string; v: Record<string, number> } | null = null
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: RequestInfo | URL, init: RequestInit = {}) => {
@@ -53,6 +55,14 @@ beforeEach(() => {
         return reply(task)
       }
       if (path === '/tasks') return reply(tasks)
+      if (path === '/manual-health') {
+        if (init.method === 'PUT') health = { ts: new Date().toISOString(), v: { ...health?.v, [body.axis]: body.score } }
+        return reply(health)
+      }
+      if (path === '/balance') {
+        if (init.method === 'POST') history.unshift({ ...body, assessment_date: '2026-12-10' })
+        return reply(history)
+      }
       if (path === '/dashboard') return reply({ recommendation: null })
       if (path === '/settings') {
         if (init.method === 'PATCH') Object.assign(settings, body)
@@ -188,7 +198,14 @@ it('retains the running timer between productivity and home and posts completed 
     fireEvent.click(screen.getByRole('button', { name: /▶ Старт/ }))
   })
   await act(async () => {
-    vi.advanceTimersByTime(60000)
+    vi.advanceTimersByTime(30500)
+  })
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: /Пауза/ })))
+  await act(async () => { vi.advanceTimersByTime(90000) })
+  expect(screen.getByText('24:30')).toBeVisible()
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: /▶ Старт/ })))
+  await act(async () => {
+    vi.advanceTimersByTime(29700)
   })
   expect(screen.getByText('24:00')).toBeVisible()
   await navigate('home')
@@ -209,6 +226,28 @@ it('retains the running timer between productivity and home and posts completed 
   ).toBe(true)
   expect(screen.getByText('25:00')).toBeVisible()
 })
+it('restores a single health score and sparse balance snapshots on a fresh mount', async () => {
+  window.history.replaceState({}, '', '/#health')
+  const first = mount()
+  fireEvent.input(await screen.findByRole('slider', { name: 'Сон' }), { target: { value: '8' } })
+  await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([url, opts]) =>
+    String(url).endsWith('/manual-health') && opts?.method === 'PUT')).toBe(true))
+  first.unmount()
+  const second = mount()
+  expect(await screen.findByText('8/10')).toBeVisible()
+  expect(screen.getAllByRole('slider').filter(s => s.getAttribute('aria-valuetext') === 'Не заполнено')).toHaveLength(7)
+  await navigate('balance')
+  fireEvent.input(screen.getByRole('slider', { name: 'Карьера' }), { target: { value: '8' } })
+  await userEvent.click(screen.getByText('Сохранить оценки'))
+  expect(await screen.findByText('1 из 8 сфер')).toBeVisible()
+  fireEvent.input(screen.getByRole('slider', { name: 'Отдых' }), { target: { value: '4' } })
+  await userEvent.click(screen.getByText('Сохранить оценки'))
+  expect(await screen.findByText('2 из 8 сфер')).toBeVisible()
+  second.unmount()
+  mount()
+  expect(await screen.findByText('среднее 6.0')).toBeVisible()
+  expect(screen.getByText('среднее 8.0')).toBeVisible()
+})
 it('uses the profile date near midnight for the calendar and habit tracker', () => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-12-13T21:30:00Z'))
@@ -217,6 +256,7 @@ it('uses the profile date near midnight for the calendar and habit tracker', () 
     habits: [],
     goals: [],
     events: [],
+    health: null, moves: [],
     sessions: [],
     bh: [],
     settings,

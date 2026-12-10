@@ -1,6 +1,6 @@
 export type User = { id: number; email: string; name: string; timezone: string; occupation?: string; avatar_color: string; email_verified:boolean; created_at: string }
 export type Tokens = { access_token: string; refresh_token?: string; expires_in: number; user: User }
-export type EventItem = { id: number; series_id?: number; occurrence_id?: string; is_occurrence?: boolean; title: string; description?: string; start_at: string; end_at: string; category: string; color: string; location?: string; recurrence_rule?: string; reminder_minutes?: number }
+export type EventItem = { id: number; series_id?: number; occurrence_id?: string; original_start?: string; is_occurrence?: boolean; title: string; description?: string; start_at: string; end_at: string; category: string; color: string; location?: string; recurrence_rule?: string; reminder_minutes?: number }
 export type Task = { id: number; title: string; notes?: string; due_at?: string; priority: 'low'|'medium'|'high'|'urgent'; status: 'todo'|'in_progress'|'done'|'cancelled'; estimate_minutes: number; energy: string; project?: string; reminder_at?: string; completed_at?: string }
 export type GoalStep = { id: number; title: string; order_index: number; due_date?: string; is_completed: boolean }
 export type Goal = { id: number; title: string; description?: string; horizon: string; target_date?: string; progress: number; status: string; steps: GoalStep[] }
@@ -8,7 +8,7 @@ export type Habit = { id: number; title: string; emoji: string; cadence: string;
 export type Overload = { level: string; score: number; scheduled_minutes: number; open_tasks: number; urgent_tasks: number; signals: string[]; suggestion: string }
 export type Dashboard = { greeting: string; date_label: string; focus_score: number; tasks_due: number; completed_today: number; habit_rate: number; events_today: EventItem[]; priority_tasks: Task[]; goals: Goal[]; habits: Habit[]; overload: Overload; recommendation?: {id:number; title:string; body:string; kind:string; action?:string} }
 export type Analytics = { period_days:number; tasks_completed:number; task_completion_rate:number; focus_minutes:number; habit_completion_rate:number; active_goal_progress:number; balance_score?:number; productive_days:{date:string;completed:number}[]; category_minutes:Record<string,number> }
-export type Balance = { id:number; assessment_date:string; health:number; career:number; finance:number; relationships:number; growth:number; recreation:number; environment:number; contribution:number; note?:string; average:number }
+export type Balance = { id:number; assessment_date:string; health:number|null; career:number|null; finance:number|null; relationships:number|null; growth:number|null; recreation:number|null; environment:number|null; contribution:number|null; note?:string; average:number }
 export type Recommendation = { id:number; kind:string; title:string; body:string; action?:string; status:string; created_at:string }
 export type AIActionProposal = { id:number; type:string; title:string; description:string; status:string; requires_confirmation:boolean }
 export type ChatMessage = { id?:number; conversation_id?:number; role:'user'|'assistant'|'system'; content:string; created_at?:string; proposals?:AIActionProposal[] }

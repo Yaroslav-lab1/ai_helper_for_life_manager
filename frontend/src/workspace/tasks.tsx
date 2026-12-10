@@ -90,6 +90,7 @@ export function TasksView({ model }: { model: ViewModel }) {
                       {g ? ' · ◎ ' + g.t : ''}
                     </small>
                   </div>
+                  <button className="ic sm" data-a="tmv" data-x={x.id} title="Перенести задачу">↗</button>
                   <button className="ic sm" data-a="dt" data-x={x.id} title="Удалить">
                     ×
                   </button>

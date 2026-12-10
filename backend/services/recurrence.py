@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from math import ceil
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from backend.models.entities import EventTimeOverride
 from backend.models import Event
 from backend.services.time import in_timezone, local_datetime_utc
 
@@ -19,12 +20,14 @@ MAX_OCCURRENCES = 5000
 class RecurrenceRule:
     frequency: str
     weekdays: frozenset[int]
+    count: int | None
 
 
 @dataclass(frozen=True)
 class EventOccurrence:
     id: int
     series_id: int
+    original_start: datetime
     occurrence_id: str
     is_occurrence: bool
     user_id: int
@@ -51,7 +54,7 @@ def parse_recurrence_rule(value: str | None) -> RecurrenceRule | None:
         if not key or not raw or key in parts:
             raise ValueError("Invalid recurrence rule")
         parts[key] = raw
-    unsupported = set(parts) - {"FREQ", "BYDAY"}
+    unsupported = set(parts) - {"FREQ", "BYDAY", "COUNT"}
     if unsupported:
         raise ValueError("Unsupported recurrence rule option")
     frequency = parts.get("FREQ")
@@ -66,7 +69,10 @@ def parse_recurrence_rule(value: str | None) -> RecurrenceRule | None:
             days.add(WEEKDAYS[raw_day])
     if frequency == "DAILY" and days:
         raise ValueError("BYDAY is supported only with FREQ=WEEKLY")
-    return RecurrenceRule(frequency=frequency, weekdays=frozenset(days))
+    count = int(parts["COUNT"]) if "COUNT" in parts else None
+    if count is not None and not 1 <= count <= MAX_OCCURRENCES:
+        raise ValueError("Invalid recurrence count")
+    return RecurrenceRule(frequency=frequency, weekdays=frozenset(days), count=count)
 
 
 def normalize_recurrence_rule(value: str | None) -> str | None:
@@ -77,6 +83,8 @@ def normalize_recurrence_rule(value: str | None) -> str | None:
     if rule.weekdays:
         ordered = ",".join(key for key, index in WEEKDAYS.items() if index in rule.weekdays)
         result += f";BYDAY={ordered}"
+    if rule.count is not None:
+        result += f";COUNT={rule.count}"
     return result
 
 
@@ -88,6 +96,7 @@ def _occurrence(event: Event, start_at: datetime, end_at: datetime, *, repeated:
     return EventOccurrence(
         id=event.id,
         series_id=event.id,
+        original_start=start_at,
         occurrence_id=occurrence_identifier(event.id, start_at),
         is_occurrence=repeated,
         user_id=event.user_id,
@@ -134,11 +143,18 @@ def expand_event(
         anchor_local.microsecond,
     )
 
+    # Count matches before the requested window without walking years of past dates.
+    full_weeks, extra = divmod((first_date - anchor_local.date()).days, 7)
+    weekdays = set(range(7)) if rule.frequency == "DAILY" else preferred_weekdays
+    seen = full_weeks * len(weekdays) + sum((anchor_local.weekday() + i) % 7 in weekdays for i in range(extra))
     occurrences: list[EventOccurrence] = []
     current = first_date
     while current <= last_date and len(occurrences) < limit:
         matches = rule.frequency == "DAILY" or current.weekday() in preferred_weekdays
         if matches:
+            seen += 1
+            if rule.count is not None and seen > rule.count:
+                break
             start_at = local_datetime_utc(current, local_start_time, timezone_name)
             end_at = start_at + duration
             if start_at >= event.start_at and start_at < range_end and end_at > range_start:
@@ -182,4 +198,17 @@ def events_for_range(
             ),
         )
     ).all()
-    return occurrences_for_events(list(events), range_start, range_end, timezone_name, limit=limit)
+    # Include exceptions moved into the window and suppress their original slots.
+    overrides = db.scalars(select(EventTimeOverride).join(Event).where(
+        Event.user_id == user_id,
+    )).all()
+    by_id = {event.id: event for event in events}
+    slots = {(row.event_id, row.original_start) for row in overrides}
+    result = [item for item in occurrences_for_events(list(events), range_start, range_end, timezone_name,
+                                                       limit=limit + len(slots))
+              if (item.series_id, item.start_at) not in slots]
+    for row in overrides:
+        if row.start_at < range_end and row.end_at > range_start and row.event_id in by_id:
+            item = _occurrence(by_id[row.event_id], row.original_start, row.end_at, repeated=True)
+            result.append(replace(item, start_at=row.start_at))
+    return sorted(result, key=lambda item: (item.start_at, item.end_at, item.series_id))[:limit]

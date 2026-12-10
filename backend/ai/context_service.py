@@ -46,7 +46,7 @@ class UserContextService:
         latest_balance = db.scalar(
             select(BalanceAssessment)
             .where(BalanceAssessment.user_id == user.id)
-            .order_by(BalanceAssessment.assessment_date.desc())
+            .order_by(BalanceAssessment.assessment_date.desc(), BalanceAssessment.id.desc())
         )
 
         tasks = self._relevant(tasks, terms, lambda item: f"{item.title} {item.notes or ''}", 16)
@@ -182,17 +182,7 @@ class UserContextService:
     def _balance(item: BalanceAssessment | None) -> dict[str, Any] | None:
         if item is None:
             return None
-        values = {
-            "health": item.health,
-            "career": item.career,
-            "finance": item.finance,
-            "relationships": item.relationships,
-            "growth": item.growth,
-            "recreation": item.recreation,
-            "environment": item.environment,
-            "contribution": item.contribution,
-        }
-        return {"scores": values, "average": round(sum(values.values()) / len(values), 1), "date": item.assessment_date.isoformat()}
+        return {"scores": item.scores, "average": item.average, "date": item.assessment_date.isoformat()}
 
     def _bounded(self, context: dict[str, Any]) -> dict[str, Any]:
         if len(json.dumps(context, ensure_ascii=False, default=str)) <= self.max_chars:

@@ -3,6 +3,7 @@ from sqlalchemy import select
 
 from backend.api.goals import owned_goal
 from backend.api.deps import CurrentUser, DbSession
+from backend.models.entities import TaskReschedule
 from backend.models import Task
 from backend.schemas.tasks import TaskCreate, TaskResponse, TaskUpdate
 from backend.services.time import to_utc, utc_now
@@ -25,6 +26,12 @@ def list_tasks(user: CurrentUser, db: DbSession, task_status: str | None = None)
     return db.scalars(query.order_by(Task.status, Task.due_at, Task.created_at.desc())).all()
 
 
+@router.get("/reschedules")
+def reschedules(user: CurrentUser, db: DbSession):
+    return db.scalars(select(TaskReschedule).where(TaskReschedule.user_id == user.id)
+                      .order_by(TaskReschedule.id.desc())).all()
+
+
 @router.post("", response_model=TaskResponse, status_code=status.HTTP_201_CREATED)
 def create_task(payload: TaskCreate, user: CurrentUser, db: DbSession):
     if payload.goal_id is not None:
@@ -44,7 +51,9 @@ def create_task(payload: TaskCreate, user: CurrentUser, db: DbSession):
 
 @router.patch("/{task_id}", response_model=TaskResponse)
 def update_task(task_id: int, payload: TaskUpdate, user: CurrentUser, db: DbSession):
-    task = owned_task(db, user.id, task_id)
+    task = db.scalar(select(Task).where(Task.id == task_id, Task.user_id == user.id).with_for_update())
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
     if payload.goal_id is not None:
         owned_goal(db, user.id, payload.goal_id)
     values = payload.model_dump(exclude_unset=True)
@@ -55,6 +64,9 @@ def update_task(task_id: int, payload: TaskUpdate, user: CurrentUser, db: DbSess
         task.completed_at = utc_now()
     elif values.get("status") and values["status"] != "done":
         task.completed_at = None
+    new_due = values.get("due_at")
+    if new_due and task.due_at and new_due != task.due_at:
+        db.add(TaskReschedule(user_id=user.id, task_id=task.id, old_due_at=task.due_at, new_due_at=new_due))
     for key, value in values.items():
         setattr(task, key, value)
     db.commit()

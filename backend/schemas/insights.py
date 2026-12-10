@@ -1,21 +1,28 @@
 from datetime import date, datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from backend.schemas.common import ORMModel
 
 
 class BalanceCreate(BaseModel):
     assessment_date: date | None = None
-    health: int = Field(ge=1, le=10)
-    career: int = Field(ge=1, le=10)
-    finance: int = Field(ge=1, le=10)
-    relationships: int = Field(ge=1, le=10)
-    growth: int = Field(ge=1, le=10)
-    recreation: int = Field(ge=1, le=10)
-    environment: int = Field(ge=1, le=10)
-    contribution: int = Field(ge=1, le=10)
+    health: int | None = Field(default=None, ge=1, le=10)
+    career: int | None = Field(default=None, ge=1, le=10)
+    finance: int | None = Field(default=None, ge=1, le=10)
+    relationships: int | None = Field(default=None, ge=1, le=10)
+    growth: int | None = Field(default=None, ge=1, le=10)
+    recreation: int | None = Field(default=None, ge=1, le=10)
+    environment: int | None = Field(default=None, ge=1, le=10)
+    contribution: int | None = Field(default=None, ge=1, le=10)
     note: str | None = None
+
+
+    @model_validator(mode="after")
+    def require_score(self):
+        if all(getattr(self, axis) is None for axis in BalanceCreate.model_fields if axis not in ("assessment_date", "note")):
+            raise ValueError("Оцените хотя бы одну сферу")
+        return self
 
 
 class BalanceResponse(BalanceCreate, ORMModel):

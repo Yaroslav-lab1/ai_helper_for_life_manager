@@ -14,6 +14,7 @@ import type {
 import { addDays, balanceAxes, balanceKeys, isoDay, parseDay, week } from './dates'
 
 export type ScoreMap = Record<string, number>
+export type HealthScores = { v: ScoreMap; ts: string }
 export type FocusSession = { date: string; min: number; task: string }
 export type Preferences = {
   pal: string
@@ -58,7 +59,7 @@ export async function fetchRecords(timezone: string, month: Date, signal?: Abort
   const start = addDays(first, -7),
     end = addDays(first, 48)
   const options = { signal }
-  const [tasks, events, goals, habits, history, settings, notifications, focus, dashboard] =
+  const [tasks, events, goals, habits, history, settings, notifications, focus, dashboard, health, moves] =
     await Promise.all([
       api<(Task & { goal_id?: number })[]>('/tasks', options),
       api<EventItem[]>(
@@ -72,6 +73,8 @@ export async function fetchRecords(timezone: string, month: Date, signal?: Abort
       api<NotificationSummary>('/notifications', options),
       api<{ minutes: number; session_date: string; task_id: number | null }[]>('/focus-sessions', options),
       api<{ recommendation?: { body: string } | null }>('/dashboard', options),
+      api<HealthScores | null>('/manual-health', options),
+      api<{ changed_at: string }[]>('/tasks/reschedules', options),
     ])
   const categoryNames: Record<string, string> = {
     work: 'Работа',
@@ -81,6 +84,8 @@ export async function fetchRecords(timezone: string, month: Date, signal?: Abort
     study: 'Обучение',
   }
   return {
+    health,
+    moves,
     tasks: tasks
       .filter((t) => t.status !== 'cancelled')
       .map((t) => ({
@@ -89,6 +94,7 @@ export async function fetchRecords(timezone: string, month: Date, signal?: Abort
         pr: { low: 1, medium: 2, high: 3, urgent: 3 }[t.priority],
         done: Number(t.status === 'done'),
         date: t.due_at ? calendarDateInTimeZone(timezone, new Date(t.due_at)) : '',
+        dueTime: t.due_at ? dateTimeLocalValue(new Date(t.due_at), timezone).slice(11) : '12:00',
         cat: categoryNames[t.project || ''] || t.project || 'Личное',
         goal: t.goal_id ? String(t.goal_id) : '',
       })),
@@ -97,6 +103,7 @@ export async function fetchRecords(timezone: string, month: Date, signal?: Abort
       return {
         id: String(e.occurrence_id || e.id),
         series: e.series_id || e.id,
+        originalStart: e.original_start || e.start_at,
         recurring: !!e.recurrence_rule || !!e.is_occurrence,
         t: e.title,
         date: local.slice(0, 10),
@@ -125,7 +132,7 @@ export async function fetchRecords(timezone: string, month: Date, signal?: Abort
     bh: history
       .map((s) => ({
         d: s.assessment_date,
-        v: Object.fromEntries(balanceKeys.map((key, i) => [balanceAxes[i], s[key]])),
+        v: Object.fromEntries(balanceKeys.flatMap((key, i) => s[key] == null ? [] : [[balanceAxes[i], s[key]]])) as ScoreMap,
       }))
       .reverse(),
     sessions: focus.map((s) => ({

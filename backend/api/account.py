@@ -25,7 +25,7 @@ from backend.models import (
     UserSubscription,
     BillingPayment,
 )
-from backend.models.entities import FocusSession
+from backend.models.entities import EventTimeOverride, FocusSession, ManualHealth, TaskReschedule
 from backend.schemas.account import AccountDeleteRequest
 from backend.services.security import revoke_all_sessions, verify_password
 from backend.services.time import utc_now
@@ -58,6 +58,9 @@ def export_account(user: CurrentUser, db: DbSession):
         ),
         "settings": _row(user.settings) if user.settings else None,
         "events": [_row(item) for item in db.scalars(select(Event).where(Event.user_id == user.id)).all()],
+        "manual_health": [_row(item) for item in db.scalars(select(ManualHealth).where(ManualHealth.user_id == user.id))],
+        "task_reschedules": [_row(item) for item in db.scalars(select(TaskReschedule).where(TaskReschedule.user_id == user.id))],
+        "event_time_overrides": [_row(item) for item in db.scalars(select(EventTimeOverride).join(Event).where(Event.user_id == user.id))],
         "focus_sessions": [_row(item) for item in db.scalars(select(FocusSession).where(FocusSession.user_id == user.id))],
         "tasks": [_row(item) for item in db.scalars(select(Task).where(Task.user_id == user.id)).all()],
         "goals": [_row(item) for item in goals],

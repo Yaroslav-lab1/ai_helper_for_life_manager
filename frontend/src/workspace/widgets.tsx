@@ -123,7 +123,7 @@ export function itemRow(item: AgendaItem, all: AgendaItem[]) {
       </div>
       {item.k === 'e' && (
         <>
-          <button className="ic sm" data-a="evm" data-x={item.id} title="Перенести на завтра">
+          <button className="ic sm" data-a="evm" data-x={item.id} title="Изменить время события">
             →
           </button>
           <button className="ic sm" data-a="evd" data-x={item.id} title="Удалить">
@@ -183,6 +183,7 @@ export function slider(label: string, value: number | undefined, action: string)
         data-a={action}
         data-x={label}
         aria-label={label}
+        aria-valuetext={value == null ? 'Не заполнено' : value + ' из 10'}
         style={{ '--p': (((value ?? 5) - 1) / 9) * 100 + '%' } as CSSProperties}
       />
       <b>{value ?? '—'}</b>
@@ -283,7 +284,7 @@ export function chart(focus: number[], done: number[]) {
               rx="9"
               fill={v ? '#fff' : '#ffffff1f'}
               style={{ animationDelay: i * 70 + 'ms' }}
-            />
+            ><title>{days[i]}: {v} мин</title></rect>
             <text x={100 * i + 50} y="176">
               {days[i]}
             </text>

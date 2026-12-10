@@ -34,7 +34,7 @@ export function ProductivityView({ model }: { model: ViewModel }) {
           A.length ? '%' : '',
         )}
         {stat('Сессии', ss.length, 'завершено')}
-        {stat('Переносы', '—', 'история переносов недоступна')}
+        {stat('Переносы', data.moves.length, 'операций переноса за всё время')}
       </div>{' '}
       <div className="g">
         <div
@@ -128,6 +128,7 @@ export function ProductivityView({ model }: { model: ViewModel }) {
             {fw.map((v, i) => (
               <div
                 key={i}
+                title={days[i] + ": " + v + " мин"}
                 style={{
                   flex: '1',
                   textAlign: 'center',

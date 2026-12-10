@@ -86,6 +86,8 @@ export function creationForm(
             required: true,
           },
           { ...category, label: 'Календарь' },
+          { name: 'repeat', label: 'Повторять', options: [['', 'Без повторения'], ['DAILY', 'Ежедневно'], ['WEEKLY', 'Еженедельно']] },
+          { name: 'count', label: 'Количество событий в серии', type: 'number', min: 1, max: 5000 },
         ],
         'Создать',
         '/events',
@@ -93,6 +95,7 @@ export function creationForm(
           title: f.title.trim(),
           ...eventTimes(f.date, f.time, Number(f.duration)),
           category: f.category,
+          recurrence_rule: f.repeat ? 'FREQ=' + f.repeat + (f.count ? ';COUNT=' + f.count : '') : null,
           color: colors[f.category] === '#666' ? '#666666' : colors[f.category],
         }),
       )

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { api, downloadAccountExport } from '../lib/api'
-import { calendarDateInTimeZone } from '../lib/datetime'
+import { calendarDateInTimeZone, dateTimeLocalValue } from '../lib/datetime'
 import type { ThemePreference } from '../lib/theme'
-import type { Settings, Subscription, User } from '../types'
+import type { Settings, Subscription, User, EventItem } from '../types'
 import { BillingPage } from '../components/BillingPage'
 import { ChatPanel } from '../components/ChatPanel'
 import { SettingsPage } from '../components/AccountSettings'
@@ -78,6 +78,7 @@ export default function Workspace({
     [account, setAccount] = useState(false)
   const [health, setHealth] = useState<{ ts: string; v: ScoreMap } | null>(null),
     [scores, setScores] = useState<ScoreMap | null>(null)
+  const healthWrites = useRef(Promise.resolve()), healthVersion = useRef(0)
   const [notice, setNotice] = useState(''),
     [noticeId, bumpNotice] = useState(0)
   const toast = (message: string) => {
@@ -159,10 +160,28 @@ export default function Workspace({
         filter,
         sort,
         timer,
-        health,
+        health ?? data.health,
         scores ?? data.bh.at(-1)?.v ?? {},
       )
     : null
+  function saveHealth(axis: string, score: number) {
+    const version = ++healthVersion.current
+    setHealth((h) => ({ ts: new Date().toISOString(), v: { ...(h ?? data?.health)?.v, [axis]: score } }))
+    healthWrites.current = healthWrites.current.then(async () => {
+      try {
+        const saved = await api<NonNullable<Records['health']>>('/manual-health', {
+          method: 'PUT', body: JSON.stringify({ axis, score }), keepalive: true,
+        })
+        if (version === healthVersion.current) setHealth(saved)
+      } catch (error) {
+        if (version === healthVersion.current) {
+          setHealth(null)
+          refresh()
+        }
+        toast((error as Error).message)
+      }
+    })
+  }
   async function settings(patch: Partial<Settings>) {
     const saved = await api<Settings>('/settings', { method: 'PATCH', body: JSON.stringify(patch) })
     setData((d) => (d ? { ...d, settings: saved } : d))
@@ -233,6 +252,17 @@ export default function Workspace({
         await write('/notifications/' + x + '/read', 'POST')
         show(null)
         break
+      case 'tmv':
+        if (task) show({
+          title: 'Перенести задачу',
+          fields: [{ name: 'date', label: 'Новый срок', type: 'date', required: true, value: task.date || today }],
+          submit: 'Сохранить',
+          onSubmit: async (f) => {
+            await write('/tasks/' + task.id, 'PATCH', { due_at: f.date + 'T' + task.dueTime })
+            refresh()
+          },
+        })
+        return
       case 'tt':
         if (task) await write('/tasks/' + x, 'PATCH', { status: task.done ? 'todo' : 'done' })
         break
@@ -258,18 +288,41 @@ export default function Workspace({
         return
       }
       case 'evm':
-        if (event) {
-          if (event.recurring) {
-            toast('Перенос отдельного повторения недоступен.')
-            return
-          }
-          await write(
-            '/events/' + event.series,
-            'PATCH',
-            eventTimes(isoDay(addDays(parseDay(event.date), 1)), event.time, event.dur),
-          )
+      case 'edit-one':
+      case 'edit-series': {
+        if (!event) return
+        if (event.recurring && key === 'evm') {
+          show({ title: 'Изменить время', body: <div className="qk">
+            <button type="button" className="btn" data-a="edit-one" data-x={x}>Только это повторение</button>
+            <button type="button" className="btn" data-a="edit-series" data-x={x}>Вся серия</button>
+          </div> })
+          return
         }
-        break
+        const path = '/events/' + event.series
+        let date = event.date, time = event.time, duration = event.dur
+        if (key === 'edit-series') {
+          const anchor = await api<EventItem>(path)
+          const local = dateTimeLocalValue(new Date(anchor.start_at), user.timezone)
+          date = local.slice(0, 10)
+          time = local.slice(11, 16)
+          duration = (Date.parse(anchor.end_at) - Date.parse(anchor.start_at)) / 60000
+        }
+        show({
+          title: key === 'edit-series' ? 'Изменить время всей серии' : 'Изменить время события',
+          fields: [
+            { name: 'date', label: key === 'edit-series' ? 'Начало серии' : 'Дата', value: date, required: true, type: 'date' },
+            { name: 'time', label: 'Начало', value: time, required: true, type: 'time' },
+          ],
+          submit: 'Сохранить',
+          onSubmit: async (f) => {
+            const times = eventTimes(f.date, f.time, duration)
+            if (key === 'edit-one') await write(path + '/occurrence', 'PUT', { ...times, original_start: event.originalStart })
+            else await write(key === 'edit-series' ? path + '?reset_times=true' : path, 'PATCH', times)
+            refresh()
+          },
+        })
+        return
+      }
       case 'tf':
         if (x) setFilter(x)
         else control('finish')
@@ -347,15 +400,15 @@ export default function Workspace({
           body: (
             <p>
               Интеграции с Apple Health / HealthKit и Health Connect находятся в разработке. Ручная оценка
-              доступна в этой сессии и не передаётся AI.
+              сохраняется в вашем аккаунте и не передаётся AI.
             </p>
           ),
         })
         return
       case 'bs': {
         const values = model.data.balance
-        if (!balanceAxes.every((k) => values[k] != null)) {
-          toast('Для сохранения оцените все восемь сфер.')
+        if (!balanceAxes.some((k) => values[k] != null)) {
+          toast('Для сохранения оцените хотя бы одну сферу.')
           return
         }
         await write(
@@ -513,7 +566,7 @@ export default function Workspace({
         if (!(t instanceof HTMLInputElement) || !t.dataset.x) return
         const key = t.dataset.x
         if (t.dataset.a === 'hs')
-          setHealth((h) => ({ ts: new Date().toISOString(), v: { ...h?.v, [key]: Number(t.value) } }))
+          saveHealth(key, Number(t.value))
         if (t.dataset.a === 'bl') setScores({ ...model?.data.balance, [key]: Number(t.value) })
       }}
     >

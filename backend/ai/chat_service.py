@@ -11,7 +11,6 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.ai.action_service import execute_action_proposal
 from backend.ai.client import LLMClient, LLMError, LLMResponseError
 from backend.ai.context_service import UserContextService
 from backend.ai.prompts import ACTION_PROPOSAL_SCHEMA, ACTION_PROPOSAL_SYSTEM_PROMPT, CHAT_SYSTEM_PROMPT
@@ -162,7 +161,6 @@ class ChatService:
         *,
         conversation_id: int | None = None,
         selected_date: date | None = None,
-        auto_execute_actions: bool = False,
     ) -> AsyncIterator[dict[str, Any]]:
         conversation = (
             self.get_conversation(db, user.id, conversation_id)
@@ -185,11 +183,7 @@ class ChatService:
         yield {"event": "meta", "conversation_id": conversation.id}
 
         context = self.context_service.build(db, user, message, selected_date)
-        context["action_execution_mode"] = (
-            "automatic_for_explicit_calendar_commands"
-            if auto_execute_actions
-            else "requires_confirmation"
-        )
+        context["action_execution_mode"] = "requires_confirmation"
         history = self._llm_history(previous, message)
         llm_messages = [
             {
@@ -247,22 +241,12 @@ class ChatService:
             )
             if not proposals:
                 proposals = self._save_proposals(db, user.id, conversation.id, assistant.id, raw_content)
-            action_error = None
-            if auto_execute_actions:
-                for proposal in proposals:
-                    if proposal.type != "calendar_action_proposal":
-                        continue
-                    try:
-                        execute_action_proposal(db, user, proposal)
-                    except ValueError as exc:
-                        action_error = str(exc)
-                        logger.warning("Automatic calendar action failed: %s", exc)
             yield {
                 "event": "done",
                 "conversation_id": conversation.id,
                 "message_id": assistant.id,
                 "text": content,
-                "action_error": action_error,
+                "action_error": None,
                 "proposals": [{
                     "id": item.id,
                     "type": item.type,
