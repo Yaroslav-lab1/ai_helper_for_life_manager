@@ -35,13 +35,14 @@ const initial: Settings = {
   compact_mode: false,
   ai_tone: 'direct',
 }
-let settings: Settings, tasks: Task[]
+let settings: Settings, tasks: Task[], events: object[]
 const reply = (body: unknown) =>
   new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })
 beforeEach(() => {
   window.history.replaceState({}, '', '/')
   settings = { ...initial }
   tasks = []
+  events = []
   const history: object[] = []
   let health: { ts: string; v: Record<string, number> } | null = null
   vi.stubGlobal(
@@ -55,6 +56,7 @@ beforeEach(() => {
         return reply(task)
       }
       if (path === '/tasks') return reply(tasks)
+      if (path === '/events') return reply(events)
       if (path === '/manual-health') {
         if (init.method === 'PUT') health = { ts: new Date().toISOString(), v: { ...health?.v, [body.axis]: body.score } }
         return reply(health)
@@ -166,6 +168,32 @@ it('switches between 42 month cells, seven week columns and a single selected da
     start_at: '2026-12-31T23:45:00',
     end_at: '2027-01-01T00:15:00',
   })
+})
+it('orders scheduled tasks and events by local time and counts events in the selected period', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-11T09:00:00Z'))
+  const task = { id: 1, title: 'Утренняя задача', priority: 'medium', status: 'todo', due_at: '2026-12-11T06:00:00Z' } as Task
+  tasks.push(task)
+  const event = { id: 10, title: 'Дневная встреча', category: 'work', start_at: '2026-12-11T10:00:00Z', end_at: '2026-12-11T11:00:00Z' }
+  events.push(event, { ...event, id: 11, start_at: '2027-01-02T10:00:00Z', end_at: '2027-01-02T11:00:00Z' })
+  const { container } = mount()
+  await screen.findByText('Дневная встреча')
+  const rows = screen.getByText('Расписание на сегодня').closest('.cd')!.querySelectorAll('.it')
+  expect(rows[0]).toHaveTextContent('09:00 Утренняя задача')
+  expect(rows[1]).toHaveTextContent('13:00 Дневная встреча')
+  await navigate('calendar')
+  expect(container.querySelector('.s9 .pl')).toHaveTextContent('1 событие')
+  await userEvent.click(screen.getByRole('button', { name: 'Неделя' }))
+  expect(container.querySelector('.s9 .pl')).toHaveTextContent('1 событие')
+  await userEvent.click(screen.getByRole('button', { name: 'Вперёд' }))
+  expect(container.querySelector('.s9 .pl')).toHaveTextContent('0 событий')
+})
+it('labels the focus header action according to the current timer state', async () => {
+  window.history.replaceState({}, '', '/#productivity')
+  mount()
+  await userEvent.click(await screen.findByRole('button', { name: /Начать фокус/ }))
+  await userEvent.click(screen.getByRole('button', { name: /Приостановить фокус/ }))
+  expect(screen.getByRole('button', { name: /Начать фокус|Продолжить фокус/ })).toBeVisible()
 })
 it('persists each palette and reduced motion per account and submits each theme to settings', async () => {
   window.history.replaceState({}, '', '/#profile')

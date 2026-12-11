@@ -169,11 +169,9 @@ export function makeViewModel(
     const tasks = data.ct
       ? records.tasks
           .filter((t) => t.date === date && data.cals[t.cat] !== 0)
-          .map((t) => ({ ...t, k: 't' as const, c: t.cat }))
+          .map((t) => ({ ...t, k: 't' as const, c: t.cat, time: t.dueTime }))
       : []
-    return [...calendar, ...tasks].sort((a, b) =>
-      ('time' in a ? a.time : '99').localeCompare('time' in b ? b.time : '99'),
-    )
+    return [...calendar, ...tasks].sort((a, b) => a.time.localeCompare(b.time))
   }
   const goalItems = (g: GoalItem) => {
     const ts = data.tasks.filter((t) => t.goal === g.id)

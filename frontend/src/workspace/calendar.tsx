@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ViewModel } from './model'
 import { head, miniCalendar, itemRow } from './widgets'
-import { week, days, colors, categories, isoDay, parseDay, dateLabel, clockTime, toMinutes } from './dates'
+import { week, days, colors, categories, isoDay, parseDay, dateLabel, clockTime, toMinutes, plural } from './dates'
 export function CalendarView({ model }: { model: ViewModel }) {
   const { data, today, selectedDate, month, groupedItems } = model
   const y = month.getFullYear(),
@@ -13,6 +13,14 @@ export function CalendarView({ model }: { model: ViewModel }) {
       .filter((e) => e.date >= today())
       .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
       .slice(0, 3)
+  const weekDays = week(parseDay(selectedDate))
+  const monthPrefix = isoDay(month).slice(0, 7)
+  const eventCount = data.events.filter((event) => {
+    if (data.cals[event.cat] === 0) return false
+    if (v === 'month') return event.date.startsWith(monthPrefix)
+    if (v === 'week') return weekDays.includes(event.date)
+    return event.date === selectedDate
+  }).length
   let main: ReactNode
   if (v === 'month') {
     main = (
@@ -62,7 +70,7 @@ export function CalendarView({ model }: { model: ViewModel }) {
   } else if (v === 'week') {
     main = (
       <div className="wk">
-        {week(parseDay(selectedDate)).map((k, i) => {
+        {weekDays.map((k, i) => {
           const it = groupedItems(k)
           return (
             <div key={k} className={k === today() ? 't' : ''}>
@@ -125,7 +133,6 @@ export function CalendarView({ model }: { model: ViewModel }) {
             display: 'grid',
             gap: '16px',
             alignContent: 'start',
-            gridColumn: 'span 3',
           }}
         >
           <div className="cd mc-card">
@@ -180,7 +187,7 @@ export function CalendarView({ model }: { model: ViewModel }) {
           </div>
         </div>{' '}
         <div className="cd s9">
-          <div className="rw" style={{ marginBottom: '14px' }}>
+          <div className="rw calendar-toolbar" style={{ marginBottom: '14px' }}>
             <button className="btn sm" data-a="td0">
               Сегодня
             </button>
@@ -191,7 +198,6 @@ export function CalendarView({ model }: { model: ViewModel }) {
               <h3
                 style={{
                   textTransform: 'capitalize',
-                  minWidth: '170px',
                   textAlign: 'center',
                 }}
               >
@@ -210,7 +216,7 @@ export function CalendarView({ model }: { model: ViewModel }) {
                 ›
               </button>
             </div>
-            <span className="pl">{data.events.length} событий</span>
+            <span className="pl">{eventCount} {plural(eventCount, 'событие', 'события', 'событий')}</span>
           </div>
           {main}
         </div>{' '}

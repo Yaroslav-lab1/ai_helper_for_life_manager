@@ -84,6 +84,8 @@ export function itemRow(item: AgendaItem, all: AgendaItem[]) {
   const conflict = all.some(
     (other) =>
       other !== item &&
+      item.k === 'e' &&
+      other.k === 'e' &&
       item.time &&
       other.time &&
       toMinutes(item.time) < toMinutes(other.time) + (other.dur || 0) &&

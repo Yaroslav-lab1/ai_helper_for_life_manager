@@ -102,7 +102,9 @@ a {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
   transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
   z-index: 20;
   box-shadow: var(--sh);
@@ -805,9 +807,15 @@ small {
   border-radius: 50%;
   background: var(--acd);
 }
+.calendar-toolbar {
+  flex-wrap: wrap;
+}
+.calendar-toolbar h3 {
+  min-width: 10.5rem;
+}
 .wk {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
 }
 .wk > div {
@@ -815,6 +823,14 @@ small {
   border-radius: 16px;
   padding: 10px;
   min-height: 260px;
+}
+.wk .it {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wk .it > .f {
+  flex-basis: calc(100% - 24px);
+  overflow-wrap: anywhere;
 }
 .wk .t {
   background: var(--lime);
@@ -1390,6 +1406,9 @@ textarea {
   .s9 {
     grid-column: span 12;
   }
+  .health-summary {
+    grid-column: span 12;
+  }
   .g4 {
     grid-template-columns: 1fr 1fr;
   }
@@ -1406,7 +1425,8 @@ textarea {
     grid-column: span 12 !important;
   }
   .sb,
-  .sb:hover {
+  .sb:hover,
+  .sb:focus-within {
     left: 8px;
     right: 8px;
     top: auto;
@@ -1416,6 +1436,7 @@ textarea {
     flex-direction: row;
     border-radius: 26px;
     overflow-x: auto;
+    overflow-y: hidden;
     padding: 9px;
     gap: 2px;
     background: var(--card);
@@ -1449,8 +1470,16 @@ textarea {
     min-height: 62px;
     padding: 4px;
   }
+  .calendar-toolbar h3 {
+    min-width: 0;
+  }
   .cc small {
     display: none;
+  }
+  .cc small:first-of-type {
+    display: flex;
+    font-size: 0;
+    gap: 0;
   }
   .wk {
     grid-template-columns: 1fr;

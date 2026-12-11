@@ -21,7 +21,7 @@ export function ProductivityView({ model }: { model: ViewModel }) {
             Задачи
           </a>
           <button className="btn p" data-a="ts">
-            ▶ Начать фокус
+            {timer.run ? '❚❚ Приостановить фокус' : timer.rem < timer.tot ? '▶ Продолжить фокус' : '▶ Начать фокус'}
           </button>
         </>,
       )}
@@ -69,13 +69,13 @@ export function ProductivityView({ model }: { model: ViewModel }) {
             <button className="btn p" data-a="ts">
               {timer.run ? '❚❚ Пауза' : '▶ Старт'}
             </button>
-            <button className="btn" data-a="tr" style={{ color: '#1E1E1E' }}>
+            <button className="btn" data-a="tr">
               ■ Сбросить
             </button>
-            <button className="btn" data-a="tdc" style={{ color: '#1E1E1E' }}>
+            <button className="btn" data-a="tdc" disabled={timer.run}>
               {timer.tot / 60} минут ›
             </button>
-            <button className="btn" data-a="tf" style={{ color: '#1E1E1E' }}>
+            <button className="btn" data-a="tf">
               Сохранить
             </button>
           </div>

@@ -49,12 +49,11 @@ export function HealthView({ model }: { model: ViewModel }) {
           <div className="sg">{healthAxes.map((k) => slider(k, g(k), 'hs'))}</div>
         </div>{' '}
         <div
-          className="s4"
+          className="s4 health-summary"
           style={{
             display: 'grid',
             gap: '16px',
             alignContent: 'start',
-            gridColumn: 'span 4',
           }}
         >
           <div className="cd">
